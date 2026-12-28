@@ -1,0 +1,7 @@
+numpy>=1.26
+torch
+transformers
+datasets
+safetensors
+peft
+vllm
