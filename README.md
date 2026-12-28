@@ -1,31 +1,27 @@
+<div align="center">
+
 # SketchLoRA
 
-Anonymous code repository. Author information is withheld for double-blind review.
+**Sketched Pathwise Sampling for Full-Weight Posteriors in Bayesian Low-Rank Adaptation**
+
+[![ICML 2027](https://img.shields.io/badge/ICML%202027-under%20review-b31b1b)](#)
+[![Anonymous](https://img.shields.io/badge/submission-anonymous-555555)](#)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776ab?logo=python&logoColor=white)](https://www.python.org)
+[![PyTorch](https://img.shields.io/badge/PyTorch-ee4c2c?logo=pytorch&logoColor=white)](https://pytorch.org)
+[![PEFT](https://img.shields.io/badge/PEFT-LoRA%20adapters-ffcc4d?logo=huggingface&logoColor=black)](https://github.com/huggingface/peft)
+[![vLLM](https://img.shields.io/badge/vLLM-unmodified-4c8bf5)](https://github.com/vllm-project/vllm)
+[![Weights](https://img.shields.io/badge/weights-Hugging%20Face-ff9d00?logo=huggingface&logoColor=white)](https://huggingface.co/anonymous2paper)
+
+</div>
+
+> **Anonymous repository for a submission to ICML 2027.**
+> Author information is withheld for double-blind review.
 
 SketchLoRA is a Bayesian approach to LoRA fine-tuning of large language models. It places a posterior over the full
-weight update of a layer, and every sample of this posterior is a standard LoRA adapter. The samples can therefore be
-served in parallel by an unmodified inference engine such as vLLM.
+weight update of a layer, and **every posterior sample is a standard LoRA adapter**. The samples are therefore served
+in parallel by an unmodified inference engine such as vLLM.
 
-## Status
-
-This release contains the method, training and testing on multiple-choice question answering (MMLU-Pro, with held-out
-subjects and SuperGPQA as shift sets), the export of posterior samples as LoRA adapters, serving them in vLLM, and the
-evaluation metrics. The code for the generation and decision tasks and for the baselines will be added later.
-
-## Contents
-
-| File | What it does |
-|---|---|
-| `sketchlora/posterior.py` | The posterior over the weight update of a linear layer: sampling, KL divergence, LoRA factors of a sample |
-| `sketchlora/data.py` | MMLU-Pro and SuperGPQA as multiple choice: splits, prompts and answer tokens |
-| `train.py` | Fine-tunes a model with SketchLoRA and tests it |
-| `export_adapters.py` | Draws posterior samples and saves each as a LoRA adapter in PEFT format |
-| `serve_vllm.py` | Loads the exported adapters in vLLM and predicts with all of them |
-| `evaluation/metrics.py` | Accuracy, negative log-likelihood, expected calibration error, Brier score, predictive entropy, mutual information and AUROC |
-| `evaluation/evaluate.py` | Scores a file of saved predictions |
-| `tests/` | Checks of the posterior, of the export and of the metrics; they run on CPU without downloading a model |
-
-## Installation
+## Quick start
 
 ```bash
 git clone https://github.com/anonymouspaper987/SketchLoRA.git
@@ -33,53 +29,30 @@ cd SketchLoRA
 pip install -r requirements.txt
 ```
 
-Python 3.10 or later. `vllm` is needed only for `serve_vllm.py`, and `peft` only to load the exported adapters outside
-vLLM and for `tests/test_export.py`.
-
-## Usage
-
-All commands are run from the root of the repository. The defaults are the settings of the paper for Qwen3.5-9B:
-`M = 8` inducing inputs, sketch rank `k = 32`, learning rate `5e-4`, batch size 8 and 3 epochs.
-
-**1. Train.** The trainable parameters are saved every 180 steps, and the validation split is scored each time.
+The defaults are the settings of the paper for Qwen3.5-9B (`M = 8` inducing inputs, sketch rank `k = 32`).
 
 ```bash
-python train.py --out runs/qwen9b_seed1 --seed 1
+# 1. Train
+python train.py --out runs/qwen9b --seed 1
+
+# 2. Test the best checkpoint with 16 weight samples
+python train.py --out runs/qwen9b --seed 1 --test
+
+# 3. Export 16 posterior samples as LoRA adapters of rank M + k = 40
+python export_adapters.py --out runs/qwen9b --seed 1 --adapters adapters/qwen9b --samples 16
+
+# 4. Serve the adapters in vLLM
+python serve_vllm.py --adapters adapters/qwen9b --samples 16 --out runs/qwen9b/vllm
 ```
 
-**2. Test** the checkpoint with the lowest validation NLL, with 16 weight samples per question.
-
-```bash
-python train.py --out runs/qwen9b_seed1 --seed 1 --test
-```
-
-This prints the scores and writes one prediction file per test set, which `evaluation/evaluate.py` reads:
-
-```bash
-python evaluation/evaluate.py runs/qwen9b_seed1/predictions_MMLU-Pro.npz
-```
-
-**3. Export** 16 posterior samples as LoRA adapters. Each sample is one folder with `adapter_config.json` and
-`adapter_model.safetensors`, of rank `M + k = 40`.
-
-```bash
-python export_adapters.py --out runs/qwen9b_seed1 --seed 1 --adapters adapters/qwen9b_seed1 --samples 16
-```
-
-**4. Serve** the adapters in vLLM. Nothing in vLLM is changed: the adapters go through its own LoRA interface.
-
-```bash
-python serve_vllm.py --adapters adapters/qwen9b_seed1 --samples 16 --out runs/qwen9b_seed1/vllm
-```
-
-The exported folders need no code of this repository. With PEFT, for example:
+The exported adapters need no code of this repository.
 
 ```python
 from peft import PeftModel
-model = PeftModel.from_pretrained(base_model, "adapters/qwen9b_seed1/sample_00")
+model = PeftModel.from_pretrained(base_model, "adapters/qwen9b/sample_00")
 ```
 
-### Other models
+## Models
 
 | Model | Arguments |
 |---|---|
@@ -87,9 +60,22 @@ model = PeftModel.from_pretrained(base_model, "adapters/qwen9b_seed1/sample_00")
 | Qwen3.6-27B | `--model Qwen/Qwen3.6-27B --init_lambda 3e-3 --micro_bs 1` |
 | Gemma-4-31B | `--model google/gemma-4-31B-it --attn sdpa --targets q_proj v_proj --init_lambda 3e-3 --micro_bs 1` |
 
-Pass the same model arguments to `train.py --test`, `export_adapters.py` and `serve_vllm.py`.
+Pass the same model arguments to every step.
 
-### Ablations
+## Repository
+
+| Path | Content |
+|---|---|
+| `sketchlora/posterior.py` | The posterior: sampling, KL divergence, LoRA factors of a sample |
+| `sketchlora/data.py` | MMLU-Pro and SuperGPQA as multiple choice |
+| `train.py` | Training and testing |
+| `export_adapters.py` | Posterior samples to LoRA adapters in PEFT format |
+| `serve_vllm.py` | Prediction with the adapters in vLLM |
+| `evaluation/` | Accuracy, NLL, ECE, Brier score, entropy, mutual information, AUROC |
+| `tests/` | Checks of the posterior, the export and the metrics, on CPU |
+
+<details>
+<summary><b>Ablations</b></summary>
 
 | Setting | Argument |
 |---|---|
@@ -99,26 +85,36 @@ Pass the same model arguments to `train.py --test`, `export_adapters.py` and `se
 | Sketch rank `k` | `--sketch_rank 16` |
 | Number of weight samples at test time | `--n_mc 8` |
 
-A sample with a dense noise matrix is not low-rank, so it cannot be exported as an adapter.
+A sample with a dense noise matrix is not low-rank and cannot be exported as an adapter.
 
-## Prediction files
+</details>
 
-`predictions_<set>.npz` holds:
+<details>
+<summary><b>Prediction files</b></summary>
 
-- `p`: class probabilities of the weight samples, of shape `(samples, rows, classes)`; they are averaged for scoring;
-- `p_mean`: class probabilities of the posterior mean, of shape `(rows, classes)`;
-- `y`: the index of the correct class of each row;
-- `keep`: `False` for a test question whose text also occurs in the training data. The scores printed as `clean` leave
-  these rows out.
+`train.py --test` writes `predictions_<set>.npz`, which `python evaluation/evaluate.py <file>` scores.
 
-## Tests
+| Key | Content |
+|---|---|
+| `p` | Class probabilities of the weight samples, shape `(samples, rows, classes)` |
+| `p_mean` | Class probabilities of the posterior mean, shape `(rows, classes)` |
+| `y` | Index of the correct class of each row |
+| `keep` | `False` for a test question whose text also occurs in the training data |
+
+</details>
+
+<details>
+<summary><b>Tests</b></summary>
 
 ```bash
-python tests/test_posterior.py   # the samples have the mean and covariance of the dense rule; every sample is a LoRA
-python tests/test_export.py      # train a tiny random model, export, load with PEFT, compare the outputs
+python tests/test_posterior.py   # samples match the mean and covariance of the dense rule
+python tests/test_export.py      # train a tiny model, export, load with PEFT, compare outputs
 python tests/test_metrics.py
 ```
 
-## License
+</details>
 
-A license will be added on publication.
+## Status
+
+This release covers the method, multiple-choice question answering, adapter export and vLLM serving.
+The generation and decision tasks and the baselines will be added later. A license will be added on publication.
