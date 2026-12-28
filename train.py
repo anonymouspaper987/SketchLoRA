@@ -32,7 +32,7 @@ def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True, help="folder of this run: checkpoints, validation scores, predictions")
     ap.add_argument("--test", action="store_true", help="no training: test a checkpoint of this run")
-    ap.add_argument("--checkpoint", default="", help="with --test: a file saved by this script; default: the step "
+    ap.add_argument("--checkpoint", default="", help="with --test: a .pt file saved by this script or a released .safetensors file; default: the step "
                     "with the lowest validation NLL")
     # model
     ap.add_argument("--model", default="Qwen/Qwen3.5-9B")
@@ -131,7 +131,11 @@ def trainable_state(model):
 
 
 def load_trainable(model, path):
-    state = torch.load(path, map_location="cpu")
+    if path.endswith(".safetensors"):
+        from safetensors.torch import load_file
+        state = load_file(path)
+    else:
+        state = torch.load(path, map_location="cpu")
     want = {n for n, p in model.named_parameters() if p.requires_grad}
     assert set(state) == want, f"{path}: {len(set(state) ^ want)} parameter names differ from this model"
     model.load_state_dict(state, strict=False)

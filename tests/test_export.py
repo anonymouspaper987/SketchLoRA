@@ -74,6 +74,21 @@ def test_train_export_and_load_with_peft():
                     assert (theirs - tiny_model()(input_ids=ids).logits).abs().max() > 1e-4
 
 
+def test_safetensors_checkpoint():
+    from safetensors.torch import save_file
+    with tempfile.TemporaryDirectory() as tmp:
+        args = arguments(tmp)
+        T.seed_everything(0)
+        model = T.wrap(tiny_model(), args)
+        state = {k: v + 0.5 for k, v in T.trainable_state(model).items()}
+        path = os.path.join(tmp, "posterior.safetensors")
+        save_file(state, path)
+        T.load_trainable(model, path)
+        after = T.trainable_state(model)
+        assert all(torch.equal(after[k], state[k]) for k in state)
+
+
 if __name__ == "__main__":
     test_train_export_and_load_with_peft()
+    test_safetensors_checkpoint()
     print("RESULT all checks passed")
