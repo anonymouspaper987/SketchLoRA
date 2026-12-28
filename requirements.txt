@@ -4,4 +4,6 @@ transformers
 datasets
 safetensors
 peft
+pyarrow
+huggingface_hub
 vllm

@@ -88,6 +88,7 @@ def main():
         ap.print_help()
         sys.exit(0)
     args = T.parse_args(rest)
+    assert args.method == "sketchlora", "only SketchLoRA samples are LoRA adapters"
     assert args.prior_path == "sketch", "a sample with a dense prior path is not low-rank: it cannot be exported"
     T.seed_everything(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

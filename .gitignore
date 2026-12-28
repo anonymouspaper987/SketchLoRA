@@ -8,3 +8,7 @@ checkpoints/
 *.pt
 *.safetensors
 .DS_Store
+runs/
+adapters/
+weights/
+data/
