@@ -10,6 +10,7 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-ee4c2c?logo=pytorch&logoColor=white)](https://pytorch.org)
 [![PEFT](https://img.shields.io/badge/PEFT-LoRA%20adapters-ffcc4d?logo=huggingface&logoColor=black)](https://github.com/huggingface/peft)
 [![vLLM](https://img.shields.io/badge/vLLM-unmodified-4c8bf5)](https://github.com/vllm-project/vllm)
+[![Weights](https://img.shields.io/badge/weights-Hugging%20Face-ff9d00?logo=huggingface&logoColor=white)](https://huggingface.co/anonymous2paper)
 
 </div>
 
@@ -109,6 +110,25 @@ above; `--max_lambda 0.004` on Open-Jev is for SketchLoRA only.
 ```bash
 python train.py --method blob --out runs/blob --seed 1
 python train.py --method blob --out runs/blob --seed 1 --test
+```
+
+## Weights
+
+The trained SketchLoRA posteriors of the paper are on [Hugging Face](https://huggingface.co/anonymous2paper), one
+file per seed.
+
+| Model | Task | Seeds | Weights |
+|---|---|---|---|
+| Qwen3.5-9B | MMLU-Pro | 1 to 5 | [SketchLoRA-Qwen3.5-9B-MMLU-Pro](https://huggingface.co/anonymous2paper/SketchLoRA-Qwen3.5-9B-MMLU-Pro) |
+| Qwen3.6-27B | MMLU-Pro | 1 to 3 | [SketchLoRA-Qwen3.6-27B-MMLU-Pro](https://huggingface.co/anonymous2paper/SketchLoRA-Qwen3.6-27B-MMLU-Pro) |
+| Gemma-4-31B | MMLU-Pro | 1 to 3 | [SketchLoRA-Gemma-4-31B-MMLU-Pro](https://huggingface.co/anonymous2paper/SketchLoRA-Gemma-4-31B-MMLU-Pro) |
+| Qwen3.5-9B | MATH | 1 to 3 | [SketchLoRA-Qwen3.5-9B-MATH](https://huggingface.co/anonymous2paper/SketchLoRA-Qwen3.5-9B-MATH) |
+| Qwen3.5-9B | Open-Jev | 1 to 3 | [SketchLoRA-Qwen3.5-9B-Open-Jev](https://huggingface.co/anonymous2paper/SketchLoRA-Qwen3.5-9B-Open-Jev) |
+
+```bash
+hf download anonymous2paper/SketchLoRA-Qwen3.5-9B-MMLU-Pro --local-dir weights/qwen9b
+python train.py --out runs/qwen9b --test --checkpoint weights/qwen9b/seed1/posterior.safetensors
+python export_adapters.py --out runs/qwen9b --checkpoint weights/qwen9b/seed1/posterior.safetensors --adapters adapters/qwen9b
 ```
 
 ## Repository
