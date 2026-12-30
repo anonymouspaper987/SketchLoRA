@@ -11,6 +11,7 @@
 [![PEFT](https://img.shields.io/badge/PEFT-LoRA%20adapters-ffcc4d?logo=huggingface&logoColor=black)](https://github.com/huggingface/peft)
 [![vLLM](https://img.shields.io/badge/vLLM-unmodified-4c8bf5)](https://github.com/vllm-project/vllm)
 [![Weights](https://img.shields.io/badge/weights-Hugging%20Face-ff9d00?logo=huggingface&logoColor=white)](https://huggingface.co/anonymous2paper)
+[![Logs](https://img.shields.io/badge/logs-Hugging%20Face-ff9d00?logo=huggingface&logoColor=white)](https://huggingface.co/datasets/anonymous2paper/SketchLoRA)
 
 </div>
 
@@ -129,6 +130,17 @@ file per seed.
 hf download anonymous2paper/SketchLoRA-Qwen3.5-9B-MMLU-Pro --local-dir weights/qwen9b
 python train.py --out runs/qwen9b --test --checkpoint weights/qwen9b/seed1/posterior.safetensors
 python export_adapters.py --out runs/qwen9b --checkpoint weights/qwen9b/seed1/posterior.safetensors --adapters adapters/qwen9b
+```
+
+## Logs
+
+The training logs, evaluation logs, result files and predicted probabilities behind the tables of the paper are on
+[Hugging Face](https://huggingface.co/datasets/anonymous2paper/SketchLoRA). The script `verify_tables.py` of that
+repository recomputes the numbers of the paper from these files.
+
+```bash
+hf download anonymous2paper/SketchLoRA --repo-type dataset --local-dir logs
+cd logs && python verify_tables.py
 ```
 
 ## Repository
